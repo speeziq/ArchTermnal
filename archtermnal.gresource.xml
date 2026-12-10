@@ -1,0 +1,6 @@
+<gresources>
+  <gresource prefix="/io/github/speeziq/archtermnal">
+    <file>assets/archtermnal.svg</file>
+    <file alias="icons/hicolor/scalable/apps/archtermnal.svg">assets/archtermnal.svg</file>
+  </gresource>
+</gresources>

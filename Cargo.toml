@@ -1,0 +1,10 @@
+[package]
+name = "archtermnal"
+version = "0.1.0"
+edition = "2021"
+description = "A clean GTK 4 terminal emulator for Arch Linux"
+license = "MIT"
+
+[build-dependencies]
+cc = "1.2"
+pkg-config = "0.3"

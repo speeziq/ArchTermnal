@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=ArchTermnal
+Comment=A clean, keyboard-friendly terminal emulator
+Exec=archtermnal
+Icon=archtermnal
+Terminal=false
+Type=Application
+Categories=System;TerminalEmulator;
+Keywords=terminal;shell;console;arch;
+StartupNotify=true
