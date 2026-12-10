@@ -293,6 +293,63 @@ void archterm_close_page(ArchTermApp *state, GtkWidget *page) {
     }
 }
 
+static gboolean has_running_command(ArchTermApp *state) {
+    int page_count = gtk_notebook_get_n_pages(state->notebook);
+    for (int page_number = 0; page_number < page_count; page_number++) {
+        GtkWidget *page = gtk_notebook_get_nth_page(state->notebook, page_number);
+        VteTerminal *terminal = g_object_get_data(
+            G_OBJECT(page), "archterm-terminal");
+        if (terminal != NULL &&
+            archterm_terminal_has_running_command(terminal)) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+static void on_close_confirmation_response(GObject *source,
+                                          GAsyncResult *result,
+                                          gpointer user_data) {
+    ArchTermApp *state = user_data;
+    GError *error = NULL;
+    int response = gtk_alert_dialog_choose_finish(
+        GTK_ALERT_DIALOG(source), result, &error);
+    state->close_confirmation_open = FALSE;
+    if (error != NULL) {
+        g_warning("Could not show close confirmation: %s", error->message);
+        g_error_free(error);
+        return;
+    }
+
+    if (response == 1) {
+        gtk_window_destroy(GTK_WINDOW(state->window));
+    }
+}
+
+static gboolean on_main_window_close_request(GtkWindow *window,
+                                             gpointer user_data) {
+    (void)window;
+    ArchTermApp *state = user_data;
+    if (state->close_confirmation_open) {
+        return TRUE;
+    }
+    if (!has_running_command(state)) {
+        return FALSE;
+    }
+
+    GtkAlertDialog *dialog = gtk_alert_dialog_new(
+        "A foreground command is still running. Are you sure you want to close? Closing will terminate it.");
+    const char *buttons[] = {"Cancel", "Close", NULL};
+    gtk_alert_dialog_set_buttons(dialog, buttons);
+    gtk_alert_dialog_set_cancel_button(dialog, 0);
+    gtk_alert_dialog_set_default_button(dialog, 0);
+    state->close_confirmation_open = TRUE;
+    gtk_alert_dialog_choose(dialog, GTK_WINDOW(state->window), NULL,
+                            on_close_confirmation_response, state);
+    g_object_unref(dialog);
+    return TRUE;
+}
+
 static GtkWidget *icon_button(const char *icon_name, const char *tooltip,
                               const char *action_name) {
     GtkWidget *button = gtk_button_new_from_icon_name(icon_name);
@@ -313,6 +370,8 @@ static void on_activate(GtkApplication *application, gpointer user_data) {
 
     state->window = GTK_APPLICATION_WINDOW(
         gtk_application_window_new(application));
+    g_signal_connect(state->window, "close-request",
+                     G_CALLBACK(on_main_window_close_request), state);
     gtk_icon_theme_add_resource_path(
         gtk_icon_theme_get_for_display(gdk_display_get_default()),
         "/io/github/speeziq/archtermnal/icons");

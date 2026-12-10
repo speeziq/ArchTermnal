@@ -22,7 +22,11 @@ the user configuration and starts the native application.
 ## What it does
 
 - Opens interactive shell sessions in tabs using VTE
+- Opens new tabs in the active tab's working directory
+- Closes a tab automatically when its shell exits
+- Confirms before closing the window while a foreground command is running
 - Shows the current shell, working directory, and number of sessions
+- Switches tabs with keyboard shortcuts or by tab number
 - Searches terminal output and supports next/previous matches
 - Provides right-click Copy, Paste, Select All, and Find actions
 - Supports clickable terminal links, scrollback, and font zoom
@@ -44,7 +48,8 @@ The interface is currently English. Shell configuration files are not changed.
 3. Rust validates settings and passes a small C-compatible configuration
    structure to `archterm_ui_run()` through the FFI boundary.
 4. GTK creates the application window and installs the theme, actions, and
-   first terminal tab.
+   first terminal tab. Theme changes are written back to the config file while
+   preserving its other settings.
 
 Invalid, unknown, or out-of-range settings are reported with the config path
 and line number instead of being silently ignored.
@@ -69,8 +74,10 @@ Each tab owns a VTE terminal. ArchTermnal starts the shell from `$SHELL`, or
 - Other shells start directly without custom prompt initialization.
 
 The current directory is read from VTE's terminal properties; it is not guessed
-from the prompt text. Closing a tab terminates its terminal widget, and closing
-the last tab creates a fresh session.
+from the prompt text. A new tab inherits that directory. When a shell exits,
+its tab closes; exiting the last shell closes the application.
+Before closing the main window, ArchTermnal checks whether a foreground command
+is running in any tab and asks for confirmation before terminating it.
 
 ### Actions and themes
 
@@ -98,6 +105,13 @@ and `pkg-config` Rust build dependencies on the first build.
 ```sh
 cargo build --release
 cargo run --release
+```
+
+The installed executable also supports:
+
+```sh
+archtermnal --help
+archtermnal --version
 ```
 
 ## Install and uninstall
@@ -132,6 +146,19 @@ The Makefile also provides `build`, `install`, and `uninstall` targets. Use
 changing the host system. Installation updates the desktop and icon caches
 when their system tools and theme files are available.
 
+## Arch package
+
+The [PKGBUILD](PKGBUILD) tracks the GitHub `main` branch as a VCS package. From
+the project directory, build and install it with:
+
+```sh
+makepkg -si
+```
+
+Before submitting the recipe to AUR, generate its metadata with
+`makepkg --printsrcinfo > .SRCINFO` and upload both files. After publication,
+users can install it with `yay -S archtermnal-git`.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
@@ -139,10 +166,14 @@ when their system tools and theme files are available.
 | `Ctrl+Shift+T` | Open a new tab |
 | `Ctrl+Shift+W` | Close the current tab |
 | `Ctrl+Shift+F` | Search terminal output |
+| `Ctrl+PageUp` / `Ctrl+PageDown` | Previous / next tab |
+| `Alt+1`–`Alt+8` | Select tab 1–8 |
+| `Alt+9` | Select the last tab |
 | `Ctrl+Shift+C` | Copy selected text |
 | `Ctrl+Shift+V` | Paste |
 | `Ctrl+Shift+A` | Select all terminal text |
-| `Ctrl++` / `Ctrl+-` | Increase / decrease font size |
+| `Ctrl+=` / `Ctrl+Keypad+` | Increase font size |
+| `Ctrl+-` | Decrease font size |
 | `Ctrl+0` | Reset font zoom |
 
 ## Configuration
@@ -157,9 +188,9 @@ theme = dark
 ```
 
 `font_size` accepts values from 6 to 48 points. `scrollback_lines` accepts
-100–1,000,000 lines. `theme` accepts `dark` or `light`. The title-bar button
-switches themes for the current run; the config value sets the next startup
-theme.
+100–1,000,000 lines. `theme` accepts `dark` or `light`. Switching themes from
+the title bar immediately saves the new value and keeps the other settings
+intact.
 
 ## Project layout
 
@@ -175,7 +206,12 @@ theme.
 - `assets/banner.svg`: project banner using the application icon
 - `archtermnal.gresource.xml`: embedded icon resources
 - `packaging/archtermnal.desktop`: desktop launcher metadata
+- `PKGBUILD`: Arch Linux package recipe
 - `Makefile`, `install.sh`, `uninstall.sh`: build, installation, and removal
+
+## License
+
+ArchTermnal is distributed under the MIT License; see [LICENSE](LICENSE).
 
 ## Developer
 

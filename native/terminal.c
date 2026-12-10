@@ -22,12 +22,15 @@
  * SOFTWARE.
  */
 
+#define _DEFAULT_SOURCE
+
 #include "app.h"
 
 #include <glib/gstdio.h>
 
 #include <errno.h>
 #include <string.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 void archterm_terminal_set_theme(VteTerminal *terminal, int theme) {
@@ -73,6 +76,27 @@ char *archterm_terminal_get_working_directory(VteTerminal *terminal) {
     g_free(uri_string);
     g_uri_unref(uri);
     return directory;
+}
+
+gboolean archterm_terminal_has_running_command(VteTerminal *terminal) {
+    GPid child_pid = GPOINTER_TO_INT(
+        g_object_get_data(G_OBJECT(terminal), "archterm-child-pid"));
+    VtePty *pty = vte_terminal_get_pty(terminal);
+    if (child_pid <= 0 || pty == NULL) {
+        return FALSE;
+    }
+
+    pid_t shell_group = getpgid((pid_t)child_pid);
+    if (shell_group <= 0) {
+        return FALSE;
+    }
+
+    int pty_fd = vte_pty_get_fd(pty);
+    if (pty_fd < 0) {
+        return TRUE;
+    }
+    pid_t foreground_group = tcgetpgrp(pty_fd);
+    return foreground_group < 0 || shell_group != foreground_group;
 }
 
 static void on_terminal_context_menu(GtkGestureClick *gesture, gint press_count,
@@ -154,11 +178,12 @@ VteTerminal *archterm_terminal_new(const ArchTermConfig *config, int theme) {
 
 static void on_spawn_complete(VteTerminal *terminal, GPid child_pid,
                               GError *error, gpointer user_data) {
-    (void)terminal;
-    (void)child_pid;
     (void)user_data;
     if (error != NULL) {
         g_warning("Could not start shell: %s", error->message);
+    } else if (child_pid > 0) {
+        g_object_set_data(G_OBJECT(terminal), "archterm-child-pid",
+                          GINT_TO_POINTER(child_pid));
     }
 }
 

@@ -30,6 +30,7 @@
 typedef struct {
     GtkApplication *application;
     GtkApplicationWindow *window;
+    gboolean close_confirmation_open;
     GtkNotebook *notebook;
     GtkRevealer *search_revealer;
     GtkSearchEntry *search_entry;
@@ -57,6 +58,7 @@ void archterm_actions_refresh_search(ArchTermApp *state);
 VteTerminal *archterm_terminal_new(const ArchTermConfig *config, int theme);
 void archterm_terminal_set_theme(VteTerminal *terminal, int theme);
 char *archterm_terminal_get_working_directory(VteTerminal *terminal);
+gboolean archterm_terminal_has_running_command(VteTerminal *terminal);
 void archterm_terminal_spawn(VteTerminal *terminal, const char *shell,
                              const char *working_directory, char **bash_rcfile);
 
