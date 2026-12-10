@@ -217,3 +217,9 @@ ArchTermnal is distributed under the MIT License; see [LICENSE](LICENSE).
 
 - GitHub: [speeziq](https://github.com/speeziq)
 - Discord: `speeziq`
+
+
+
+https://github.com/user-attachments/assets/1e292743-5dca-4acf-84df-3a485856c74e
+
+
